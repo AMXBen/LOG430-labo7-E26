@@ -5,9 +5,9 @@ Auteurs : Gabriel C. Ullmann, Fabio Petrillo, 2025
 """
 
 import os
-from datetime import datetime
 from pathlib import Path
 from handlers.base import EventHandler
+from handlers.user_type_messages import GOODBYE_MESSAGES, resolve_message
 from typing import Dict, Any
 
 class UserDeletedHandler(EventHandler):
@@ -24,9 +24,27 @@ class UserDeletedHandler(EventHandler):
     
     def handle(self, event_data: Dict[str, Any]) -> None:
         """Create an HTML email based on user deletion data"""
-        # TODO: implémentation basée sur UserCreated
-        user_id = 0
-        name = "Nobody"
-        filename = "None"
-        self.logger.debug(event_data)
-        self.logger.debug(f"Courriel HTML généré à {name} (ID: {user_id}) at {filename}")
+        user_id = event_data.get('id')
+        name = event_data.get('name')
+        email = event_data.get('email')
+        deletion_date = event_data.get('datetime')
+        user_type_id = event_data.get('user_type_id', 1)
+        message = resolve_message(GOODBYE_MESSAGES, user_type_id)
+
+        current_file = Path(__file__)
+        project_root = current_file.parent.parent
+        with open(project_root / "templates" / "goodbye_client_template.html", 'r') as file:
+            html_content = file.read()
+            html_content = html_content.replace("{{user_id}}", str(user_id))
+            html_content = html_content.replace("{{name}}", name)
+            html_content = html_content.replace("{{email}}", email)
+            html_content = html_content.replace("{{deletion_date}}", deletion_date)
+            html_content = html_content.replace("{{message}}", message)
+        
+        filename = os.path.join(self.output_dir, f"goodbye_{user_id}.html")
+        with open(filename, 'w', encoding='utf-8') as f:
+            f.write(html_content)
+        
+        self.logger.debug(
+            f"Courriel HTML généré à {name} (ID: {user_id}, type: {user_type_id}), {filename}"
+        )

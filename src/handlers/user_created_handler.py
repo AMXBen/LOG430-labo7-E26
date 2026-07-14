@@ -7,6 +7,7 @@ Auteurs : Gabriel C. Ullmann, Fabio Petrillo, 2025
 import os
 from pathlib import Path
 from handlers.base import EventHandler
+from handlers.user_type_messages import WELCOME_MESSAGES, resolve_message
 from typing import Dict, Any
 
 
@@ -29,6 +30,8 @@ class UserCreatedHandler(EventHandler):
         name = event_data.get('name')
         email = event_data.get('email')
         datetime = event_data.get('datetime')
+        user_type_id = event_data.get('user_type_id', 1)
+        message = resolve_message(WELCOME_MESSAGES, user_type_id)
 
         current_file = Path(__file__)
         project_root = current_file.parent.parent   
@@ -38,9 +41,12 @@ class UserCreatedHandler(EventHandler):
             html_content = html_content.replace("{{name}}", name)
             html_content = html_content.replace("{{email}}", email)
             html_content = html_content.replace("{{creation_date}}", datetime)
+            html_content = html_content.replace("{{message}}", message)
         
         filename = os.path.join(self.output_dir, f"welcome_{user_id}.html")
         with open(filename, 'w', encoding='utf-8') as f:
             f.write(html_content)
         
-        self.logger.debug(f"Courriel HTML généré à {name} (ID: {user_id}), {filename}")
+        self.logger.debug(
+            f"Courriel HTML généré à {name} (ID: {user_id}, type: {user_type_id}), {filename}"
+        )
